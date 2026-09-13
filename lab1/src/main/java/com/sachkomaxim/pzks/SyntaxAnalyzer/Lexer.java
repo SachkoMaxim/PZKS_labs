@@ -4,17 +4,19 @@ import java.util.*;
 
 public class Lexer {
     private final String input;
+    private final Map<Integer, String> errors;
+
     private int pos = 0;
     private char currentCh;
 
-    public Lexer(String input) {
+    public Lexer(String input, Map<Integer, String> errors) {
         this.input = input;
+        this.errors = errors;
         this.currentCh = input.isEmpty() ? '\0' : input.charAt(pos);
     }
 
     public List<Token> tokenize() {
         List<Token> tokens = new ArrayList<>();
-        Map<Integer, String> errors = new TreeMap<>();
         while (currentCh != '\0') {
             try {
                 skipWhitespace();
@@ -27,14 +29,14 @@ public class Lexer {
                     tokens.add(new Token(OPERATORS.get(currentCh), pos, String.valueOf(currentCh)));
                     advance();
                 } else {
-                    throw new RuntimeException("Error at position " + pos + ": Unexpected character (" + currentCh + ")");
+                    throw new RuntimeException("Error at position " + pos
+                            + ": Unexpected character (" + currentCh + ")");
                 }
             } catch (RuntimeException e) {
                 errors.put(pos, e.getMessage());
                 advance();
             }
         }
-        if (!errors.isEmpty()) printErrors(errors);
         return tokens;
     }
 
@@ -67,7 +69,8 @@ public class Lexer {
             advance();
         }
         if (Character.isLetter(currentCh)) {
-            errors.put(pos, "Error at position " + pos + ": Invalid character after number: '" + currentCh + "'");
+            errors.put(pos, "Error at position " + pos +
+                    ": Invalid character after number: '" + currentCh + "'");
         }
         return new Token(TokenType.CONST, startPos, res.toString());
     }
@@ -84,18 +87,5 @@ public class Lexer {
             return new Token(TokenType.FUNC, startPos, res.toString());
         }
         return new Token(TokenType.VAR, startPos, res.toString());
-    }
-
-    private void printErrors(Map<Integer, String> errors) {
-        int inputLength = input.length();
-        for (int i = 0; i < inputLength; i++) {
-            if (errors.containsKey(i)) {
-                System.out.print("^");
-            } else {
-                System.out.print(" ");
-            }
-        }
-        System.out.println();
-        errors.values().forEach(System.out::println);
     }
 }
