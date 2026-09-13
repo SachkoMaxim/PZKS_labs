@@ -64,7 +64,14 @@ public class Lexer {
     private Token readConst(Map<Integer, String> errors) {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
-        while (Character.isDigit(currentCh)) {
+        boolean hasDot = false;
+
+        while (Character.isDigit(currentCh) || currentCh == '.') {
+            if (currentCh == '.') {
+                if (hasDot) break;
+                hasDot = true;
+            }
+
             res.append(currentCh);
             advance();
         }
