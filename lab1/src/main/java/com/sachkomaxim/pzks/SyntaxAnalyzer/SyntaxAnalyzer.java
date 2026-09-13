@@ -10,29 +10,40 @@ public class SyntaxAnalyzer {
     private static final Map<TokenType, List<TokenType>> TRANSITIONS =
             Map.ofEntries(
                     Map.entry(TokenType.START, List.of(TokenType.CONST,
-                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK)),
+                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK,
+                            TokenType.A_OP)),
 
                     Map.entry(TokenType.CONST, List.of(TokenType.A_OP,
                             TokenType.R_BRACK, TokenType.COMMA, TokenType.END)),
 
                     Map.entry(TokenType.VAR, List.of(TokenType.A_OP,
-                            TokenType.R_BRACK, TokenType.COMMA, TokenType.END)),
+                            TokenType.R_BRACK, TokenType.COMMA, TokenType.END,
+                            TokenType.INC_DEC)),
 
                     Map.entry(TokenType.FUNC, List.of(TokenType.L_BRACK)),
 
                     Map.entry(TokenType.A_OP, List.of(TokenType.CONST,
-                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK)),
+                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK,
+                            TokenType.A_OP)),
+
+                    Map.entry(TokenType.INC_DEC, List.of(TokenType.R_BRACK,
+                            TokenType.A_OP, TokenType.COMMA)),
 
                     Map.entry(TokenType.L_BRACK, List.of(TokenType.CONST,
                             TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK,
-                            TokenType.R_BRACK)),
+                            TokenType.R_BRACK, TokenType.A_OP)),
 
                     Map.entry(TokenType.R_BRACK, List.of(TokenType.A_OP,
                             TokenType.R_BRACK, TokenType.COMMA, TokenType.END)),
 
                     Map.entry(TokenType.COMMA, List.of(TokenType.CONST,
-                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK))
+                            TokenType.VAR, TokenType.FUNC, TokenType.L_BRACK,
+                            TokenType.A_OP))
             );
+
+    private static final List<String> EXCEPT_OP = List.of(
+            "+", "-"
+    );
 
     public SyntaxAnalyzer(List<Token> tokens, Map<Integer, String> errors) {
         this.tokens = tokens;
@@ -57,12 +68,19 @@ public class SyntaxAnalyzer {
         if (!TRANSITIONS.getOrDefault(currentState, List.of()).contains(first.type)) {
             errors.put(first.pos, "Error at position " + first.pos
                     + ": Invalid start with " + first.type);
+        } else if (first.type == TokenType.A_OP && !EXCEPT_OP.contains(first.val)) {
+            errors.put(first.pos, "Error at position " + first.pos
+                    + ": Only '+' or '-' are allowed as operators at "
+                    + "the start of an expression or a function argument"
+            );
         }
     }
 
     private void checkTransitions() {
         Token previous = null;
-        for (Token token : tokens) {
+        for (int i = 0; i < tokens.size(); i++) {
+            Token token = tokens.get(i);
+
             if (previous != null) {
                 List<TokenType> allowedNext =
                         TRANSITIONS.getOrDefault(currentState, List.of());
@@ -72,6 +90,27 @@ public class SyntaxAnalyzer {
                             + ": " + token.type + " cannot follow "
                             + previous.type
                     );
+                }
+            }
+
+            if (token.type == TokenType.A_OP) {
+                boolean isCurrentUnary = (currentState == TokenType.START
+                        || currentState == TokenType.L_BRACK
+                        || currentState == TokenType.A_OP
+                        || currentState == TokenType.COMMA);
+
+                if (isCurrentUnary && !EXCEPT_OP.contains(token.val)) {
+                    errors.put(token.pos, "Error at position " + token.pos
+                            + " : Operator '" + token.val
+                            + "' is not allowed as unary");
+                }
+
+                if (isCurrentUnary && i < tokens.size() - 1
+                        && tokens.get(i + 1).type == TokenType.A_OP)
+                {
+                    Token nextToken = tokens.get(i + 1);
+                    errors.put(nextToken.pos, "Error at position " + nextToken.pos
+                            + " : Too many operators");
                 }
             }
 

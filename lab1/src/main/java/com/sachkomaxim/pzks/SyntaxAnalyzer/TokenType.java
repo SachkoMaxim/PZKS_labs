@@ -5,6 +5,7 @@ public enum TokenType {
     START,
     END,
     A_OP,
+    INC_DEC,
     VAR,
     CONST,
     FUNC,

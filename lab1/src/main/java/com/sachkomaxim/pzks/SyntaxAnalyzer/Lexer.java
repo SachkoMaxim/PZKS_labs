@@ -9,6 +9,21 @@ public class Lexer {
     private int pos = 0;
     private char currentCh;
 
+    private static final Map<Character, TokenType> OPERATORS = Map.of(
+            '+', TokenType.A_OP,
+            '-', TokenType.A_OP,
+            '*', TokenType.A_OP,
+            '/', TokenType.A_OP,
+            '(', TokenType.L_BRACK,
+            ')', TokenType.R_BRACK,
+            ',', TokenType.COMMA
+    );
+
+    private static final Map<String, TokenType> ID_OP = Map.of(
+            "++", TokenType.INC_DEC,
+            "--", TokenType.INC_DEC
+    );
+
     public Lexer(String input, Map<Integer, String> errors) {
         this.input = input;
         this.errors = errors;
@@ -26,8 +41,19 @@ public class Lexer {
                 } else if (Character.isLetter(currentCh)) {
                     tokens.add(readVar());
                 } else if (OPERATORS.containsKey(currentCh)) {
-                    tokens.add(new Token(OPERATORS.get(currentCh), pos, String.valueOf(currentCh)));
-                    advance();
+                    String id_op = pos + 1 < input.length()
+                            ? String.valueOf(currentCh) + input.charAt(pos + 1)
+                            : String.valueOf(currentCh);
+                    if (ID_OP.containsKey(id_op)) {
+                        int startPos = pos;
+                        advance();
+                        tokens.add(new Token(TokenType.INC_DEC, startPos, id_op));
+                        advance();
+                    }
+                    else {
+                        tokens.add(new Token(OPERATORS.get(currentCh), pos, String.valueOf(currentCh)));
+                        advance();
+                    }
                 } else {
                     throw new RuntimeException("Error at position " + pos
                             + ": Unexpected character (" + currentCh + ")");
@@ -39,16 +65,6 @@ public class Lexer {
         }
         return tokens;
     }
-
-    private static final Map<Character, TokenType> OPERATORS = Map.of(
-            '+', TokenType.A_OP,
-            '-', TokenType.A_OP,
-            '*', TokenType.A_OP,
-            '/', TokenType.A_OP,
-            '(', TokenType.L_BRACK,
-            ')', TokenType.R_BRACK,
-            ',', TokenType.COMMA
-    );
 
     private void advance() {
         pos++;
