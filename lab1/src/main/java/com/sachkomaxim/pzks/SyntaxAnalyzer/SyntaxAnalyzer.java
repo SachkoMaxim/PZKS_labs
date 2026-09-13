@@ -101,7 +101,7 @@ public class SyntaxAnalyzer {
 
                 if (isCurrentUnary && !EXCEPT_OP.contains(token.val)) {
                     errors.put(token.pos, "Error at position " + token.pos
-                            + " : Operator '" + token.val
+                            + ": Operator '" + token.val
                             + "' is not allowed as unary");
                 }
 
@@ -110,7 +110,7 @@ public class SyntaxAnalyzer {
                 {
                     Token nextToken = tokens.get(i + 1);
                     errors.put(nextToken.pos, "Error at position " + nextToken.pos
-                            + " : Too many operators");
+                            + ": Too many operators");
                 }
             }
 
