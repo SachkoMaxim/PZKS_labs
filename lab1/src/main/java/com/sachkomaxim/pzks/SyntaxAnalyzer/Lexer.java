@@ -37,7 +37,10 @@ public class Lexer {
                 skipWhitespace();
 
                 if (Character.isDigit(currentCh)) {
-                    tokens.add(readConst(errors));
+                    if (!tokens.isEmpty() && tokens.getLast().type == TokenType.R_BRACK) {
+                        tokens.add(new Token(TokenType.A_OP, pos, "*", true));
+                    }
+                    tokens.add(readConst(tokens));
                 } else if (Character.isLetter(currentCh)) {
                     tokens.add(readVar());
                 } else if (OPERATORS.containsKey(currentCh)) {
@@ -47,11 +50,12 @@ public class Lexer {
                     if (ID_OP.containsKey(id_op)) {
                         int startPos = pos;
                         advance();
-                        tokens.add(new Token(TokenType.INC_DEC, startPos, id_op));
+                        tokens.add(new Token(TokenType.INC_DEC, startPos, id_op, false));
                         advance();
                     }
                     else {
-                        tokens.add(new Token(OPERATORS.get(currentCh), pos, String.valueOf(currentCh)));
+                        tokens.add(new Token(OPERATORS.get(currentCh), pos,
+                                String.valueOf(currentCh), false));
                         advance();
                     }
                 } else {
@@ -77,7 +81,7 @@ public class Lexer {
         }
     }
 
-    private Token readConst(Map<Integer, String> errors) {
+    private Token readConst(List<Token> tokens) {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
         boolean hasDot = false;
@@ -91,11 +95,14 @@ public class Lexer {
             res.append(currentCh);
             advance();
         }
-        if (Character.isLetter(currentCh)) {
-            errors.put(pos, "Error at position " + pos +
-                    ": Invalid character after number: '" + currentCh + "'");
+
+        skipWhitespace();
+        if (Character.isLetter(currentCh) || currentCh == '(') {
+            tokens.add(new Token(TokenType.CONST, startPos, res.toString(), false));
+            return new Token(TokenType.A_OP, pos, "*", true);
         }
-        return new Token(TokenType.CONST, startPos, res.toString());
+
+        return new Token(TokenType.CONST, startPos, res.toString(), false);
     }
 
     private Token readVar() {
@@ -107,8 +114,8 @@ public class Lexer {
         }
         skipWhitespace();
         if (currentCh == '(') {
-            return new Token(TokenType.FUNC, startPos, res.toString());
+            return new Token(TokenType.FUNC, startPos, res.toString(),  false);
         }
-        return new Token(TokenType.VAR, startPos, res.toString());
+        return new Token(TokenType.VAR, startPos, res.toString(),  false);
     }
 }
