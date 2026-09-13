@@ -42,7 +42,7 @@ public class SyntaxAnalyzer {
             );
 
     private static final List<String> EXCEPT_OP = List.of(
-            "+", "-"
+            "+", "-", "!"
     );
 
     public SyntaxAnalyzer(List<Token> tokens, Map<Integer, String> errors) {

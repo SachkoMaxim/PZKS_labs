@@ -9,19 +9,27 @@ public class Lexer {
     private int pos = 0;
     private char currentCh;
 
-    private static final Map<Character, TokenType> OPERATORS = Map.of(
-            '+', TokenType.A_OP,
-            '-', TokenType.A_OP,
-            '*', TokenType.A_OP,
-            '/', TokenType.A_OP,
-            '(', TokenType.L_BRACK,
-            ')', TokenType.R_BRACK,
-            ',', TokenType.COMMA
+    private static final Map<Character, TokenType> OPERATORS = Map.ofEntries(
+            Map.entry('+', TokenType.A_OP),
+            Map.entry('-', TokenType.A_OP),
+            Map.entry('*', TokenType.A_OP),
+            Map.entry('/', TokenType.A_OP),
+            Map.entry('^', TokenType.A_OP),
+            Map.entry('&', TokenType.A_OP),
+            Map.entry('|', TokenType.A_OP),
+            Map.entry('!', TokenType.A_OP),
+            Map.entry('(', TokenType.L_BRACK),
+            Map.entry(')', TokenType.R_BRACK),
+            Map.entry(',', TokenType.COMMA)
     );
 
     private static final Map<String, TokenType> ID_OP = Map.of(
             "++", TokenType.INC_DEC,
             "--", TokenType.INC_DEC
+    );
+
+    private static final List<String> FUNC_OP = List.of(
+            "mod", "div"
     );
 
     public Lexer(String input, Map<Integer, String> errors) {
@@ -113,7 +121,7 @@ public class Lexer {
             advance();
         }
         skipWhitespace();
-        if (currentCh == '(') {
+        if (currentCh == '(' || FUNC_OP.contains(res.toString())) {
             return new Token(TokenType.FUNC, startPos, res.toString(),  false);
         }
         return new Token(TokenType.VAR, startPos, res.toString(),  false);
