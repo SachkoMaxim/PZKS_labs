@@ -92,16 +92,18 @@ public class Lexer {
     private Token readConst(List<Token> tokens) {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
-        boolean hasDot = false;
 
-        while (Character.isDigit(currentCh) || currentCh == '.') {
-            if (currentCh == '.') {
-                if (hasDot) break;
-                hasDot = true;
+        if (currentCh == '0' && pos + 1 < input.length()) {
+            char nextCh = input.charAt(pos + 1);
+            if (nextCh == 'x' || nextCh == 'X') {
+                readHexConst(res);
+            } else if (nextCh == 'b' || nextCh == 'B') {
+                readBinConst(res);
+            } else {
+                readDecConst(res);
             }
-
-            res.append(currentCh);
-            advance();
+        } else {
+            readDecConst(res);
         }
 
         skipWhitespace();
@@ -111,6 +113,55 @@ public class Lexer {
         }
 
         return new Token(TokenType.CONST, startPos, res.toString(), false);
+    }
+
+    private void readHexConst (StringBuilder res) {
+        for (int i = 0; i < 2; i++) {
+            res.append(currentCh);
+            advance();
+        }
+
+        boolean hasDot = false;
+        while (isHexDigit(currentCh) || currentCh == '.') {
+            if (currentCh == '.') {
+                if (hasDot) break;
+                hasDot = true;
+            }
+
+            res.append(currentCh);
+            advance();
+        }
+    }
+
+    private void readBinConst (StringBuilder res) {
+        for (int i = 0; i < 2; i++) {
+            res.append(currentCh);
+            advance();
+        }
+
+        boolean hasDot = false;
+        while (isBinDigit(currentCh) || currentCh == '.') {
+            if (currentCh == '.') {
+                if (hasDot) break;
+                hasDot = true;
+            }
+
+            res.append(currentCh);
+            advance();
+        }
+    }
+
+    private void readDecConst (StringBuilder res) {
+        boolean hasDot = false;
+        while (Character.isDigit(currentCh) || currentCh == '.') {
+            if (currentCh == '.') {
+                if (hasDot) break;
+                hasDot = true;
+            }
+
+            res.append(currentCh);
+            advance();
+        }
     }
 
     private Token readVar() {
@@ -125,5 +176,15 @@ public class Lexer {
             return new Token(TokenType.FUNC, startPos, res.toString(),  false);
         }
         return new Token(TokenType.VAR, startPos, res.toString(),  false);
+    }
+
+    private boolean isHexDigit(char ch) {
+        return Character.isDigit(ch)
+                || (ch >= 'a' && ch <= 'f')
+                || (ch >= 'A' && ch <= 'F');
+    }
+
+    private boolean isBinDigit(char ch) {
+        return ch == '0' || ch == '1';
     }
 }

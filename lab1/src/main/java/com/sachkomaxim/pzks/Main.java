@@ -26,6 +26,7 @@ public class Main {
             SyntaxAnalyzer analyzer = new SyntaxAnalyzer(tokens, errors);
             analyzer.analyze();
 
+            System.out.println();
             System.out.println(text.toString());
             if (!errors.isEmpty()) {
                 printErrors(text, errors);
