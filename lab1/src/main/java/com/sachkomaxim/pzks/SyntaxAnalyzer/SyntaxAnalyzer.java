@@ -71,7 +71,7 @@ public class SyntaxAnalyzer {
         } else if (first.type == TokenType.A_OP && !EXCEPT_OP.contains(first.val)) {
             errors.put(first.pos, "Error at position " + first.pos
                     + ": Only '+' or '-' are allowed as operators at "
-                    + "the start of an expression or a function argument"
+                    + "the start of an expression"
             );
         }
     }
@@ -99,18 +99,19 @@ public class SyntaxAnalyzer {
                         || currentState == TokenType.A_OP
                         || currentState == TokenType.COMMA);
 
-                if (isCurrentUnary && !EXCEPT_OP.contains(token.val)) {
-                    errors.put(token.pos, "Error at position " + token.pos
-                            + ": Operator '" + token.val
-                            + "' is not allowed as unary");
-                }
+                if (isCurrentUnary) {
+                    if (!EXCEPT_OP.contains(token.val)) {
+                        errors.put(token.pos, "Error at position " + token.pos
+                                + ": Operator '" + token.val
+                                + "' is not allowed as unary");
+                    }
 
-                if (isCurrentUnary && i < tokens.size() - 1
-                        && tokens.get(i + 1).type == TokenType.A_OP)
-                {
-                    Token nextToken = tokens.get(i + 1);
-                    errors.put(nextToken.pos, "Error at position " + nextToken.pos
-                            + ": Too many operators");
+                    if (i < tokens.size() - 1
+                            && tokens.get(i + 1).type == TokenType.A_OP) {
+                        Token nextToken = tokens.get(i + 1);
+                        errors.put(nextToken.pos, "Error at position " + nextToken.pos
+                                + ": Too many operators");
+                    }
                 }
             }
 
@@ -184,5 +185,6 @@ public class SyntaxAnalyzer {
             errors.put(last.pos, "Error at position " + last.pos
                     + ": Invalid end with " + last.type);
         }
+        currentState = TokenType.END;
     }
 }

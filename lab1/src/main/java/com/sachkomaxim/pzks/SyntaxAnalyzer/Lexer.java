@@ -45,27 +45,11 @@ public class Lexer {
                 skipWhitespace();
 
                 if (Character.isDigit(currentCh)) {
-                    if (!tokens.isEmpty() && tokens.getLast().type == TokenType.R_BRACK) {
-                        tokens.add(new Token(TokenType.A_OP, pos, "*", true));
-                    }
                     tokens.add(readConst(tokens));
                 } else if (Character.isLetter(currentCh)) {
                     tokens.add(readVar());
                 } else if (OPERATORS.containsKey(currentCh)) {
-                    String id_op = pos + 1 < input.length()
-                            ? String.valueOf(currentCh) + input.charAt(pos + 1)
-                            : String.valueOf(currentCh);
-                    if (ID_OP.containsKey(id_op)) {
-                        int startPos = pos;
-                        advance();
-                        tokens.add(new Token(TokenType.INC_DEC, startPos, id_op, false));
-                        advance();
-                    }
-                    else {
-                        tokens.add(new Token(OPERATORS.get(currentCh), pos,
-                                String.valueOf(currentCh), false));
-                        advance();
-                    }
+                    tokens.add(readOp());
                 } else {
                     throw new RuntimeException("Error at position " + pos
                             + ": Unexpected character (" + currentCh + ")");
@@ -92,6 +76,10 @@ public class Lexer {
     private Token readConst(List<Token> tokens) {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
+
+        if (!tokens.isEmpty() && tokens.getLast().type == TokenType.R_BRACK) {
+            tokens.add(new Token(TokenType.A_OP, pos, "*", true));
+        }
 
         if (currentCh == '0' && pos + 1 < input.length()) {
             char nextCh = input.charAt(pos + 1);
@@ -176,6 +164,26 @@ public class Lexer {
             return new Token(TokenType.FUNC, startPos, res.toString(),  false);
         }
         return new Token(TokenType.VAR, startPos, res.toString(),  false);
+    }
+
+    private Token readOp() {
+        Token op;
+        String id_op = pos + 1 < input.length()
+                ? String.valueOf(currentCh) + input.charAt(pos + 1)
+                : String.valueOf(currentCh);
+        if (ID_OP.containsKey(id_op)) {
+            int startPos = pos;
+            advance();
+            op = new Token(TokenType.INC_DEC, startPos, id_op, false);
+            advance();
+        }
+        else {
+            op = new Token(OPERATORS.get(currentCh), pos,
+                    String.valueOf(currentCh), false);
+            advance();
+        }
+
+        return op;
     }
 
     private boolean isHexDigit(char ch) {

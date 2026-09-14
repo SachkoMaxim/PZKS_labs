@@ -15,6 +15,6 @@ public class Token {
 
     @Override
     public String toString() {
-        return type + "(" + val + ")[" + pos + "]";
+        return isVirtual ? val : type + "(" + val + ")[" + pos + "]";
     }
 }
