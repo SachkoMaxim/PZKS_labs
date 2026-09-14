@@ -184,7 +184,8 @@ public class SyntaxAnalyzer {
         if (!TRANSITIONS.getOrDefault(currentState, List.of()).contains(TokenType.END)) {
             errors.put(last.pos, "Error at position " + last.pos
                     + ": Invalid end with " + last.type);
+        } else {
+            currentState = TokenType.END;
         }
-        currentState = TokenType.END;
     }
 }
