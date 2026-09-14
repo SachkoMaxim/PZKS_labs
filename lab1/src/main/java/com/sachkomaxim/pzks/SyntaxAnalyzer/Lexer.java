@@ -77,7 +77,8 @@ public class Lexer {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
 
-        if (!tokens.isEmpty() && tokens.getLast().type == TokenType.R_BRACK) {
+        if (!tokens.isEmpty() && (tokens.getLast().type == TokenType.R_BRACK
+                ||  tokens.getLast().type == TokenType.VAR)) {
             tokens.add(new Token(TokenType.A_OP, pos, "*", true));
         }
 
