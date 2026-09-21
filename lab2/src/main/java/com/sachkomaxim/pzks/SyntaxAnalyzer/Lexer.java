@@ -47,7 +47,7 @@ public class Lexer {
                 if (Character.isDigit(currentCh)) {
                     tokens.add(readConst(tokens));
                 } else if (Character.isLetter(currentCh)) {
-                    tokens.add(readVar());
+                    tokens.add(readVar(tokens));
                 } else if (OPERATORS.containsKey(currentCh)) {
                     tokens.add(readOp());
                 } else {
@@ -78,7 +78,8 @@ public class Lexer {
         StringBuilder res = new StringBuilder();
 
         if (!tokens.isEmpty() && (tokens.getLast().type == TokenType.R_BRACK
-                ||  tokens.getLast().type == TokenType.VAR)) {
+                || tokens.getLast().type == TokenType.VAR
+                || tokens.getLast().type == TokenType.CONST)) {
             tokens.add(new Token(TokenType.A_OP, pos, "*", true));
         }
 
@@ -96,7 +97,7 @@ public class Lexer {
         }
 
         skipWhitespace();
-        if (Character.isLetter(currentCh) || currentCh == '(') {
+        if (Character.isLetterOrDigit(currentCh) || currentCh == '(') {
             tokens.add(new Token(TokenType.CONST, startPos, res.toString(), false));
             return new Token(TokenType.A_OP, pos, "*", true);
         }
@@ -153,17 +154,31 @@ public class Lexer {
         }
     }
 
-    private Token readVar() {
+    private Token readVar(List<Token> tokens) {
         int startPos = pos;
         StringBuilder res = new StringBuilder();
+
+        if (!tokens.isEmpty() && (tokens.getLast().type == TokenType.R_BRACK
+                || tokens.getLast().type == TokenType.VAR
+                || tokens.getLast().type == TokenType.CONST)) {
+            tokens.add(new Token(TokenType.A_OP, pos, "*", true));
+        }
+
         while (Character.isLetterOrDigit(currentCh)) {
             res.append(currentCh);
             advance();
         }
+
         skipWhitespace();
         if (currentCh == '(' || FUNC_OP.contains(res.toString())) {
             return new Token(TokenType.FUNC, startPos, res.toString(),  false);
         }
+
+        if (Character.isLetterOrDigit(currentCh)) {
+            tokens.add(new Token(TokenType.VAR, startPos, res.toString(),  false));
+            return new Token(TokenType.A_OP, pos, "*", true);
+        }
+
         return new Token(TokenType.VAR, startPos, res.toString(),  false);
     }
 
