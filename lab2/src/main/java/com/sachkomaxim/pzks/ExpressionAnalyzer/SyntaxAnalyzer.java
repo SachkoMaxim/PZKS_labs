@@ -1,4 +1,4 @@
-package com.sachkomaxim.pzks.SyntaxAnalyzer;
+package com.sachkomaxim.pzks.ExpressionAnalyzer;
 
 import java.util.*;
 
