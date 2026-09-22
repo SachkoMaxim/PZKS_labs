@@ -55,6 +55,18 @@ public class SyntaxAnalyzer {
         this.currentState = TokenType.WAIT;
     }
 
+    private static class BracketContext {
+        final Token token;
+        final String isFunction;
+        int argCount;
+
+        BracketContext(Token token, String isFunction, int argCount) {
+            this.token = token;
+            this.isFunction = isFunction;
+            this.argCount = argCount;
+        }
+    }
+
     public void analyze() {
         if (tokens.isEmpty()) {
             return;
@@ -125,50 +137,39 @@ public class SyntaxAnalyzer {
     }
 
     private void checkStructureAndFunctions() {
-        Deque<Token> bracketStack = new ArrayDeque<>();
-        // Stack to track if bracket is part of a function
-        Deque<Boolean> isFunctionPartStack = new ArrayDeque<>();
-        Deque<Integer> funcPos = new ArrayDeque<>();
-        Deque<Integer> argumentCountStack = new ArrayDeque<>();
+        // Stack to track if bracket is part of a function by checking name
+        // (null if not function bracket), number of open brackets,
+        // number of arguments in function (0 if not a function)
+        Deque<BracketContext> bracketStack = new ArrayDeque<>();
 
         for (int i = 0; i < tokens.size(); i++) {
             Token token = tokens.get(i);
 
             if (token.type == TokenType.L_BRACK) {
-                bracketStack.push(token);
+                String isFunc = (i > 0 && tokens.get(i - 1).type == TokenType.FUNC)
+                        ? tokens.get(i - 1).val : null;
 
-                boolean isFunc = (i > 0 && tokens.get(i - 1).type == TokenType.FUNC);
-                isFunctionPartStack.push(isFunc);
+                boolean isEmptyBrackets = (i + 1 < tokens.size()
+                        && tokens.get(i + 1).type == TokenType.R_BRACK);
+                int initArgs = isEmptyBrackets ? 0 : 1;
 
-                if (isFunc) {
-                    funcPos.push(i - 1);
-                }
+                bracketStack.push(new BracketContext(token, isFunc, initArgs));
 
                 // Validation of empty brackets
-                if (i + 1 < tokens.size() && tokens.get(i + 1).type == TokenType.R_BRACK) {
-                    if (!isFunc || FUNC_OP.contains(tokens.get(i - 1).val)) {
-                        argumentCountStack.push(0);
+                if (isEmptyBrackets && (isFunc == null
+                        || FUNC_OP.contains(tokens.get(i - 1).val))) {
                         errors.put(token.pos, "Error at position " + token.pos
                                 + ": Empty brackets are only allowed for function calls");
-                    } else {
-                        argumentCountStack.push(0);
-                    }
-                } else {
-                    argumentCountStack.push(1);
                 }
             } else if (token.type == TokenType.R_BRACK) {
                 if (!bracketStack.isEmpty()) {
-                    bracketStack.pop();
-                    Boolean isClosedFunc = isFunctionPartStack.pop();
-                    int pos = funcPos.pop();
-                    int argsCount = argumentCountStack.pop();
+                    BracketContext context = bracketStack.pop();
 
-                    if (isClosedFunc && FUNC_OP.contains(tokens.get(pos).val)) {
-                        if (argsCount != 2) {
+                    if (context.isFunction != null && FUNC_OP.contains(context.isFunction)
+                            && context.argCount != 2) {
                             errors.put(token.pos, "Error at position " + token.pos
                                     + ": Functions div or mod must have exactly "
-                                    + "2 arguments, but found " + argsCount);
-                        }
+                                    + "2 arguments, but found " + context.argCount);
                     }
                 } else {
                     errors.put(token.pos, "Error at position " + token.pos
@@ -176,11 +177,14 @@ public class SyntaxAnalyzer {
                 }
             } else if (token.type == TokenType.COMMA) {
                 // Check if comma inside the function by checking if there are open brackets in function
-                boolean insideFunction = !isFunctionPartStack.isEmpty() && isFunctionPartStack.peek();
+                BracketContext curContext = bracketStack.peek();
+                boolean insideFunction = curContext != null && curContext.isFunction != null;
 
                 if (!insideFunction) {
                     errors.put(token.pos, "Error at position " + token.pos
                             + ": Comma is only allowed inside function arguments");
+                } else {
+                    curContext.argCount++;
                 }
 
                 if (i > 0 && tokens.get(i - 1).type == TokenType.L_BRACK) {
@@ -193,16 +197,11 @@ public class SyntaxAnalyzer {
                     errors.put(token.pos, "Error at position " + token.pos
                             + ": Empty argument after comma");
                 }
-
-                if (!argumentCountStack.isEmpty() && insideFunction) {
-                    int currentArgs = argumentCountStack.pop();
-                    argumentCountStack.push(currentArgs + 1);
-                }
             }
         }
 
         while (!bracketStack.isEmpty()) {
-            Token unmatched = bracketStack.pop();
+            Token unmatched = bracketStack.pop().token;
             errors.put(unmatched.pos, "Error at position " + unmatched.pos
                     + ": Too many opening brackets");
         }
