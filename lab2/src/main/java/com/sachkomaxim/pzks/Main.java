@@ -3,6 +3,7 @@ package com.sachkomaxim.pzks;
 import com.sachkomaxim.pzks.ConsoleWriter.CWriter;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
+import com.sachkomaxim.pzks.TreeConstructor.ExpressionOptimizer;
 
 import java.util.*;
 
@@ -22,12 +23,16 @@ public class Main {
             CWriter.printInput(text, errors);
             if (!errors.isEmpty()) {
                 CWriter.printErrors(text, errors);
+                System.out.println();
+                CWriter.printTokens(tokens);
             } else {
                 System.out.println("Expression analysis complete with no errors");
-            }
+                System.out.println();
 
-            System.out.println();
-            CWriter.printTokens(tokens);
+                ExpressionOptimizer optimizer = new ExpressionOptimizer(tokens);
+                optimizer.analyze();
+                CWriter.printTokens(tokens);
+            }
         } catch (Exception ex) {
             throw new RuntimeException("Error:" + ex.getMessage());
         }

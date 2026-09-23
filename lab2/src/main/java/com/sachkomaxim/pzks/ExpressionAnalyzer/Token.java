@@ -1,12 +1,12 @@
 package com.sachkomaxim.pzks.ExpressionAnalyzer;
 
 public class Token {
-    TokenType type;
-    int pos;
-    String val;
+    public TokenType type;
+    public int pos;
+    public String val;
     boolean isVirtual;
 
-    Token(TokenType type, int pos, String val, boolean isVirtual) {
+    public Token(TokenType type, int pos, String val, boolean isVirtual) {
         this.type = type;
         this.pos = pos;
         this.val = val;
