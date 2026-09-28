@@ -5,6 +5,7 @@ import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
 import com.sachkomaxim.pzks.TreeConstructor.*;
 import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
+import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
 
 import java.util.*;
 
@@ -48,9 +49,12 @@ public class Main {
                 balancedTree.toTokens(resultTokens);
 
                 CWriter.printExpressionByTokens(resultTokens);
-                System.out.println();
 
                 List<Token> postfixTokens = PostfixConverter.convertToPostfix(resultTokens);
+                TreeNode parallelTree = ParallelGraphTree.buildTree(postfixTokens);
+
+                System.out.println("\nExpression tree");
+                ParallelGraphTree.printTree(parallelTree);
             }
         } catch (Exception ex) {
             throw new RuntimeException("Error:" + ex.getMessage());
