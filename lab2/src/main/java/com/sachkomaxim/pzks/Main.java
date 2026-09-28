@@ -47,12 +47,10 @@ public class Main {
                 List<Token> resultTokens = new ArrayList<>();
                 balancedTree.toTokens(resultTokens);
 
-                System.out.println();
-                for (Token token : resultTokens) {
-                    System.out.print(token.val);
-                }
+                CWriter.printExpressionByTokens(resultTokens);
                 System.out.println();
 
+                List<Token> postfixTokens = PostfixConverter.convertToPostfix(resultTokens);
             }
         } catch (Exception ex) {
             throw new RuntimeException("Error:" + ex.getMessage());

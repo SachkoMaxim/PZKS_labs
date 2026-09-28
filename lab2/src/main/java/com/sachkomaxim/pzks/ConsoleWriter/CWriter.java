@@ -42,6 +42,13 @@ public class CWriter {
         System.out.println();
     }
 
+    public static void printExpressionByTokens(List<Token> tokens) {
+        for (Token token : tokens) {
+            System.out.print(token.toTreeString());
+        }
+        System.out.println();
+    }
+
     public static void printErrors(String input, Map<Integer, String> errors) {
         int inputLength = input.length();
         for (int i = 0; i < inputLength; i++) {

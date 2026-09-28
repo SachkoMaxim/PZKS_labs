@@ -176,7 +176,7 @@ public record OpNode(String op, int pos, AstNode left, AstNode right) implements
                     combined = op.equals("-") ? combined - vRConst : combined + vRConst;
 
                     logs.add(String.format("Optimization: Associative joining by adding %.2f %s %.2f at position %d",
-                            combined, op, vRConst, pos));
+                            vLConst, op, vRConst, pos));
                     String newOp = combined >= 0 ? "+" : "-";
                     return new OpNode(newOp, pos, lOp.left(),
                             new ValueNode(Double.toString(Math.abs(combined)), pos, true));
