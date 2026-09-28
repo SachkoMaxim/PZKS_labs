@@ -3,7 +3,8 @@ package com.sachkomaxim.pzks;
 import com.sachkomaxim.pzks.ConsoleWriter.CWriter;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
-import com.sachkomaxim.pzks.TreeConstructor.ExpressionOptimizer;
+import com.sachkomaxim.pzks.TreeConstructor.*;
+import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
 
 import java.util.*;
 
@@ -29,9 +30,29 @@ public class Main {
                 System.out.println("Expression analysis complete with no errors");
                 System.out.println();
 
-                ExpressionOptimizer optimizer = new ExpressionOptimizer(tokens);
-                optimizer.analyze();
-                CWriter.printTokens(tokens);
+                ExpressionOptimizer optimizer = new ExpressionOptimizer();
+                AstNode optimizedTree = optimizer.optimize(tokens);
+
+                System.out.println("Expression after optimization:");
+                System.out.println(optimizedTree.toInfixString());
+                System.out.println();
+                System.out.println("List of optimizations:");
+                for (String log : optimizer.getLogs()) {
+                    System.out.println(log);
+                }
+                System.out.println();
+
+                AstNode balancedTree = TreeBalancer.balance(optimizedTree);
+                System.out.println("Expression after balancing:");
+                List<Token> resultTokens = new ArrayList<>();
+                balancedTree.toTokens(resultTokens);
+
+                System.out.println();
+                for (Token token : resultTokens) {
+                    System.out.print(token.val);
+                }
+                System.out.println();
+
             }
         } catch (Exception ex) {
             throw new RuntimeException("Error:" + ex.getMessage());
