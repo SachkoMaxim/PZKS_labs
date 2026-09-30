@@ -266,28 +266,35 @@ public record OpNode(String op, int pos, AstNode left, AstNode right) implements
             }
         }
 
-        // --- 7. Strategic parentheses expansion (Linearization for tree width) ---
-        // a - (b - c) => a - b + c, and also a - (b + c) => a - b - c
-        if ("-".equals(op) && optLeft instanceof OpNode lOp && "-".equals(lOp.op())
-                && !isConstZero(lOp.left())) {
-            logs.add("Optimization: Transforming the subtraction chain at position " + pos);
-            OpNode newSum = new OpNode("+", pos, lOp.right(), optRight);
-            return new OpNode("-", pos, lOp.left(), newSum);
+        // --- 7. Strategic brackets expansion (Linearization for tree width) ---
+        // a - (b - c) => (a - b) + c, and also a - (b + c) => (a - b) - c
+        if ("-".equals(op) && optRight instanceof OpNode rOp) {
+            if ("+".equals(rOp.op()) || "-".equals(rOp.op())) {
+                logs.add("Optimization: Opening brackets after a unary/binary minus before '" +
+                        rOp.toInfixString() + "' at position " + pos);
+                OpNode newLeft = new OpNode("-", pos, optLeft, rOp.left());
+                String nextOp = "+".equals(rOp.op()) ? "-" : "+";
+                return new OpNode(nextOp, pos, newLeft, rOp.right());
+            }
         }
-        // a + (b - c) => a + b - c, and also a + (b + c) => a + b + c
+        // a + (b - c) => (a + b) - c, and also a + (b + c) => (a + b) + c
         if ("+".equals(op) && optRight instanceof OpNode rOp) {
             if ("+".equals(rOp.op()) || "-".equals(rOp.op())) {
-                logs.add("Optimization: Opening brackets for plus sign before '" +
+                logs.add("Optimization: Opening brackets after a plus sign before '" +
                         rOp.toInfixString() + "' at position " + pos);
                 OpNode newLeft = new OpNode("+", pos, optLeft, rOp.left());
                 return new OpNode(rOp.op(), pos, newLeft, rOp.right());
             }
         }
-        // (a / b) / c => a / (b * c) -> fold the denominator to simplify the layers
-        if ("/".equals(op) && optLeft instanceof OpNode lOp && "/".equals(lOp.op())) {
-            logs.add("Optimization: Transforming the division chain at position " + pos);
-            OpNode newDenominator = new OpNode("*", pos, lOp.right(), optRight);
-            return new OpNode("/", pos, lOp.left(), newDenominator);
+        // a / (b / c) => (a / b) * c, and also  a / (b * c) => (a / b) / c
+        if ("/".equals(op) && optRight instanceof OpNode rOp) {
+            if ("*".equals(rOp.op()) || "/".equals(rOp.op())) {
+                logs.add("Optimization: Opening brackets in the denominator at position "
+                        + pos);
+                OpNode newLeft = new OpNode("/", pos, optLeft, rOp.left());
+                String nextOp = "*".equals(rOp.op()) ? "/" : "*";
+                return new OpNode(nextOp, pos, newLeft, rOp.right());
+            }
         }
 
         return (optLeft == left && optRight == right) ? this : new OpNode(op, pos, optLeft, optRight);
