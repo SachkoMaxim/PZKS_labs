@@ -56,7 +56,7 @@ public record FuncNode(String funcName, int pos, AstNode left, AstNode right) im
             ValueNode rNode = (ValueNode) optRight;
             double valR = rNode.getAsDouble();
             if (valR == 0.0) {
-                String expression = name + "(" + optLeft + "," + valR + ")";
+                String expression = name + "(" + optLeft.toInfixString() + " , " + valR + ")";
                 throw new ArithmeticException("Division by zero detected for function at position "
                         + pos + ": " + expression);
             }

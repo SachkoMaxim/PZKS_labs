@@ -31,8 +31,9 @@ public class ExpressionOptimizer {
 
             return finalTree;
         } catch (Exception e) {
-            System.err.println("ERROR: " + e.getMessage());
-            System.err.println("Program terminated due to division by zero during optimization.");
+            System.err.println("\u001b[31mERROR: " + e.getMessage() + "\u001b[0m");
+            System.err.println("\u001b[31mProgram terminated due to division by zero during optimization."
+                    + "\u001b[0m");
             System.exit(1);
         }
 

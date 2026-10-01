@@ -28,20 +28,12 @@ public class TreeBalancer {
 
             // Sort so that constants come immediately after the first positive variable.
             terms.sort((t1, t2) -> {
+                // 1. First, separate based exclusively on the mathematical sign.
                 if (t1.isPositive() != t2.isPositive()) {
-                    return t1.isPositive() ? -1 : 1; // First all positive, then all negative
+                    return t1.isPositive() ? -1 : 1; // Firstly all (+), then all (-)
                 }
 
-                boolean isConst1 = t1.node() instanceof ValueNode vn && vn.isConst();
-                boolean isConst2 = t2.node() instanceof ValueNode vn && vn.isConst();
-
-                if (t1.isPositive()) {
-                    // For POSITIVE values: variables first, then constants
-                    return Boolean.compare(isConst1, isConst2);
-                } else {
-                    // For NEGATIVE values: constants first, then variables
-                    return Boolean.compare(isConst2, isConst1);
-                }
+                return 0; // Stable sort
             });
 
             // Building a broad balanced tree using the bisection method
