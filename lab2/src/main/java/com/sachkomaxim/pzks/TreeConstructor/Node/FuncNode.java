@@ -57,8 +57,8 @@ public record FuncNode(String funcName, int pos, AstNode left, AstNode right) im
             double valR = rNode.getAsDouble();
             if (valR == 0.0) {
                 String expression = name + "(" + optLeft.toInfixString() + " , " + valR + ")";
-                throw new ArithmeticException("Division by zero detected for function at position "
-                        + pos + ": " + expression);
+                throw new ArithmeticException("Division by zero detected for function"
+                        + "at position " + pos + ": " + expression);
             }
 
             if (isDiv && valR == 1.0) {
