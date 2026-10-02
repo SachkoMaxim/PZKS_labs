@@ -17,7 +17,7 @@ public class TreeBalancer {
                 && ("+".equals(opNode.op()) || "-".equals(opNode.op()))) {
             List<SignNode> terms = new ArrayList<>();
 
-            // Collect absolutely all terms, taking into account signs
+            // Collect absolutely all terms, taking into account signs and ignoring phantom zeros
             collectPolyTerms(root, true, terms);
 
             // Recursively balance the internal structure of each individual term
@@ -26,15 +26,8 @@ public class TreeBalancer {
                 terms.set(i, new SignNode(terms.get(i).isPositive(), balancedChild));
             }
 
-            // Sort so that constants come immediately after the first positive variable.
-            terms.sort((t1, t2) -> {
-                // 1. First, separate based exclusively on the mathematical sign.
-                if (t1.isPositive() != t2.isPositive()) {
-                    return t1.isPositive() ? -1 : 1; // Firstly all (+), then all (-)
-                }
-
-                return 0; // Stable sort
-            });
+            // Sorting by sign has been removed to ensure maximum tree width.
+            // Elements remain in their natural order for symmetric bisection.
 
             // Building a broad balanced tree using the bisection method
             return buildBalancedPoly(terms, 0, terms.size() - 1, opNode.pos());
@@ -92,16 +85,28 @@ public class TreeBalancer {
     }
 
     private static void collectPolyTerms(AstNode node, boolean currentSign, List<SignNode> terms) {
-        if (node instanceof OpNode opNode && ("+".equals(opNode.op()) || "-".equals(opNode.op())) && opNode.left() != null) {
-            collectPolyTerms(opNode.left(), currentSign, terms);
-            boolean rightSign = "-".equals(opNode.op()) ? !currentSign : currentSign;
-            collectPolyTerms(opNode.right(), rightSign, terms);
+        if (node instanceof OpNode opNode && ("+".equals(opNode.op()) || "-".equals(opNode.op()))) {
+            // Check for a unary minus in the form "0.0 - x"
+            if ("-".equals(opNode.op()) && opNode.left() instanceof ValueNode vn && vn.isConst() && vn.getAsDouble() == 0.0) {
+                // Ignore the left zero, and take the right term with the sign inverted.
+                collectPolyTerms(opNode.right(), !currentSign, terms);
+                return;
+            }
+
+            if (opNode.left() != null) {
+                collectPolyTerms(opNode.left(), currentSign, terms);
+                boolean rightSign = "-".equals(opNode.op()) ? !currentSign : currentSign;
+                collectPolyTerms(opNode.right(), rightSign, terms);
+            } else {
+                terms.add(new SignNode(currentSign, node));
+            }
         } else {
             terms.add(new SignNode(currentSign, node));
         }
     }
 
     private static AstNode buildBalancedPoly(List<SignNode> terms, int start, int end, int pos) {
+        // Only one element
         if (start == end) {
             SignNode term = terms.get(start);
             if (!term.isPositive()) {
@@ -110,20 +115,22 @@ public class TreeBalancer {
             return term.node();
         }
 
-        // Handle the base case for two elements to avoid phantom zeros
+        // Handle the base case for two elements to avoid phantom zeros and brackets
         if (end - start == 1) {
             SignNode leftTerm = terms.get(start);
             SignNode rightTerm = terms.get(end);
 
-            if (leftTerm.isPositive() && !rightTerm.isPositive()) {
+            if (leftTerm.isPositive() && rightTerm.isPositive()) {
+                return new OpNode("+", pos, leftTerm.node(), rightTerm.node());
+            } else if (leftTerm.isPositive() && !rightTerm.isPositive()) {
                 return new OpNode("-", pos, leftTerm.node(), rightTerm.node());
-            } else if (!leftTerm.isPositive() && !rightTerm.isPositive()) {
-                AstNode leftUn = new OpNode("-", pos, new ValueNode("0.0", pos, true), leftTerm.node());
-                return new OpNode("-", pos, leftUn, rightTerm.node());
             } else if (!leftTerm.isPositive() && rightTerm.isPositive()) {
                 return new OpNode("-", pos, rightTerm.node(), leftTerm.node()); // -a + b => b - a
             } else {
-                return new OpNode("+", pos, leftTerm.node(), rightTerm.node());
+                // -a - b => (0.0 - a) - b
+                AstNode leftUn = new OpNode("-", pos, new ValueNode("0.0", pos, true),
+                        leftTerm.node());
+                return new OpNode("-", pos, leftUn, rightTerm.node());
             }
         }
 
@@ -135,7 +142,7 @@ public class TreeBalancer {
         SignNode firstRightTerm = terms.get(mid + 1);
 
         if (!firstRightTerm.isPositive()) {
-            // If the right-hand side is negative, factor out the minus sign and invert its signs.
+            // If the next part starts with a minus, invert all its signs and place a MINUS between the trees
             List<SignNode> invertedRight = new ArrayList<>();
             for (int i = mid + 1; i <= end; i++) {
                 SignNode t = terms.get(i);
