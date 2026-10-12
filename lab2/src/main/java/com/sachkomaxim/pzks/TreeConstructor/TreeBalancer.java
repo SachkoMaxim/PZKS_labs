@@ -26,9 +26,6 @@ public class TreeBalancer {
                 terms.set(i, new SignNode(terms.get(i).isPositive(), balancedChild));
             }
 
-            // Sorting by sign has been removed to ensure maximum tree width.
-            // Elements remain in their natural order for symmetric bisection.
-
             // Building a broad balanced tree using the bisection method
             return buildBalancedPoly(terms, 0, terms.size() - 1, opNode.pos());
         }
