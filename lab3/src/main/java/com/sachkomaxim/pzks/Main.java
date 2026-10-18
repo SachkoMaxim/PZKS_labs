@@ -3,9 +3,10 @@ package com.sachkomaxim.pzks;
 import com.sachkomaxim.pzks.ConsoleWriter.CWriter;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
+import com.sachkomaxim.pzks.FormsGenerator.AssociativeFormGenerator;
+import com.sachkomaxim.pzks.FormsGenerator.FormStep;
 import com.sachkomaxim.pzks.TreeConstructor.*;
 import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
-import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
 
 import java.util.*;
 
@@ -43,7 +44,21 @@ public class Main {
                 }
                 System.out.println();
 
-                AstNode balancedTree = TreeBalancer.balance(optimizedTree);
+                List<FormStep> forms = AssociativeFormGenerator.generate(optimizedTree, 500);
+
+                System.out.println("Associative forms:");
+                int i = 0;
+
+                System.out.println("\n" + "=".repeat(50));
+                for (FormStep step : forms) {
+                    System.out.println(i + ") " + step.label());
+                    System.out.println(step.tree().toInfixString());
+                    i++;
+                    if (i < forms.size()) System.out.println();
+                }
+                System.out.println("=".repeat(50));
+
+                /*AstNode balancedTree = TreeBalancer.balance(optimizedTree);
                 System.out.println("Expression after balancing:");
                 List<Token> resultTokens = new ArrayList<>();
                 balancedTree.toTokens(resultTokens);
@@ -54,7 +69,7 @@ public class Main {
                 TreeNode parallelTree = ParallelGraphTree.buildTree(postfixTokens);
 
                 System.out.println("\nExpression tree");
-                ParallelGraphTree.printTree(parallelTree);
+                ParallelGraphTree.printTree(parallelTree);*/
             }
         } catch (Exception ex) {
             throw new RuntimeException("Error:" + ex.getMessage());
