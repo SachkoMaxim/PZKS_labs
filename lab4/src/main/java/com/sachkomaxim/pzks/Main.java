@@ -51,8 +51,13 @@ public class Main {
 
                 System.out.println("\n" + "=".repeat(50));
                 for (FormStep step : forms) {
+                    List<Token> stepTokens = new ArrayList<>();
+                    step.tree().toTokens(stepTokens);
+
+                    AstNode optTree = optimizer.optimize(stepTokens);
+
                     System.out.println(i + ") " + step.label());
-                    System.out.println(step.tree().toInfixString());
+                    System.out.println(optTree.toInfixString());
                     i++;
                     if (i < forms.size()) System.out.println();
                 }
