@@ -113,13 +113,13 @@ public class DistributiveFormGenerator {
 
         if ("*".equals(opNode.op())) {
             if (leftExt instanceof OpNode lOp && ("+".equals(lOp.op()) || "-".equals(lOp.op()))) {
-                AstNode t1 = expandAllFully(new OpNode("*", opNode.pos(), lOp.left(), rightExt));
-                AstNode t2 = expandAllFully(new OpNode("*", opNode.pos(), lOp.right(), opNode.right()));
+                AstNode t1 = expandAllFully(createMulNode(lOp.left(), rightExt, opNode.pos()));
+                AstNode t2 = expandAllFully(createMulNode(lOp.right(), rightExt, opNode.pos()));
                 return expandAllFully(new OpNode(lOp.op(), opNode.pos(), t1, t2));
             }
             if (rightExt instanceof OpNode rOp && ("+".equals(rOp.op()) || "-".equals(rOp.op()))) {
-                AstNode t1 = expandAllFully(new OpNode("*", opNode.pos(), leftExt, rOp.left()));
-                AstNode t2 = expandAllFully(new OpNode("*", opNode.pos(), leftExt, rOp.right()));
+                AstNode t1 = expandAllFully(createMulNode(leftExt, rOp.left(), opNode.pos()));
+                AstNode t2 = expandAllFully(createMulNode(leftExt, rOp.right(), opNode.pos()));
                 return expandAllFully(new OpNode(rOp.op(), opNode.pos(), t1, t2));
             }
         }
@@ -129,6 +129,26 @@ public class DistributiveFormGenerator {
                 AstNode t1 = expandAllFully(new OpNode("/", opNode.pos(), lOp.left(), rightExt));
                 AstNode t2 = expandAllFully(new OpNode("/", opNode.pos(), lOp.right(), opNode.right()));
                 return expandAllFully(new OpNode(lOp.op(), opNode.pos(), t1, t2));
+            }
+
+            // (a / b) / c  =>  a / (b * c)
+            if (leftExt instanceof OpNode lOp && "/".equals(lOp.op())) {
+                AstNode complexDenominator = new OpNode("*", opNode.pos(), lOp.right(), rightExt);
+                return expandAllFully(new OpNode("/", opNode.pos(), lOp.left(), complexDenominator));
+            }
+        }
+
+        // - (a + b) => -a - b
+        if ("-".equals(opNode.op())) {
+            if (rightExt instanceof OpNode rOp && "+".equals(rOp.op())) {
+                // - (a + b)  =>  (- a) - b
+                AstNode t1 = expandAllFully(new OpNode("-", opNode.pos(), leftExt, rOp.left()));
+                return expandAllFully(new OpNode("-", opNode.pos(), t1, rOp.right()));
+            }
+            if (rightExt instanceof OpNode rOp && "-".equals(rOp.op())) {
+                // - (a - b)  =>  (- a) + b
+                AstNode t1 = expandAllFully(new OpNode("-", opNode.pos(), leftExt, rOp.left()));
+                return expandAllFully(new OpNode("+", opNode.pos(), t1, rOp.right()));
             }
         }
 
@@ -181,6 +201,15 @@ public class DistributiveFormGenerator {
                     AstNode newSubTree = new OpNode(lOp.op(), pos, t1, t2);
 
                     String label = "D_div_" + right.toInfixString().trim();
+                    results.add(new FormStep(newSubTree, label));
+                }
+
+                // (a / b) / c => a / (b * c)
+                if (left instanceof OpNode lOp && "/".equals(lOp.op())) {
+                    AstNode newDenominator = new OpNode("*", pos, lOp.right(), right);
+                    AstNode newSubTree = new OpNode("/", pos, lOp.left(), newDenominator);
+
+                    String label = "D_div_chain_" + right.toInfixString().trim();
                     results.add(new FormStep(newSubTree, label));
                 }
             }
