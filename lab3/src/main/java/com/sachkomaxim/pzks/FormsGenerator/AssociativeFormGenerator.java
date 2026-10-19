@@ -183,6 +183,7 @@ public class AssociativeFormGenerator {
      * @return true if it is zero, otherwise false
      */
     private static boolean isZeroValue(AstNode node) {
+        if (node == null) return false;
         return node instanceof ValueNode && (((ValueNode) node).isConst() &&
                 ("0.0".equals(((ValueNode) node).val()) || "0".equals(((ValueNode) node).val())));
     }
@@ -421,10 +422,11 @@ public class AssociativeFormGenerator {
             term.numerators.add(new ValueNode("1.0", pos, true));
         }
 
-        term.numerators.sort(Comparator.comparing(n -> n.toInfixString().trim()));
-        AstNode numTree = term.numerators.getFirst();
-        for (int i = 1; i < term.numerators.size(); i++) {
-            numTree = new OpNode("*", pos, numTree, term.numerators.get(i));
+        List<AstNode> sortedNums = new ArrayList<>(term.numerators);
+        sortedNums.sort(Comparator.comparing(n -> n.toInfixString().trim()));
+        AstNode numTree = sortedNums.getFirst();
+        for (int i = 1; i < sortedNums.size(); i++) {
+            numTree = new OpNode("*", pos, numTree, sortedNums.get(i));
         }
         AstNode result = numTree;
         for (int i = 0; i < term.denominators.size(); i++) {
