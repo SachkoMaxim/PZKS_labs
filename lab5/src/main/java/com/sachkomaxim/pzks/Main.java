@@ -4,6 +4,7 @@ import com.sachkomaxim.pzks.ConsoleWriter.CWriter;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
 import com.sachkomaxim.pzks.FormsGenerator.*;
+import com.sachkomaxim.pzks.Solver.*;
 import com.sachkomaxim.pzks.TreeConstructor.*;
 import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
 import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
@@ -79,7 +80,7 @@ public class Main {
 
         if (forms.size() == 1) {
             AstNode exp = forms.getFirst().tree();
-            TreeNode expression = makeTree(exp);
+            List<TaskNode> tasks = makeTasks(exp);
         } else {
             String commandStr = CWriter.getCommand(
                     sc,
@@ -98,12 +99,12 @@ public class Main {
                 throw new IllegalArgumentException("Error: Invalid form number \"" + command + "\"");
             } else {
                 AstNode exp = forms.get(command).tree();
-                TreeNode expression = makeTree(exp);
+                List<TaskNode> tasks = makeTasks(exp);
             }
         }
     }
 
-    private static TreeNode makeTree(AstNode exp) {
+    private static List<TaskNode> makeTasks(AstNode exp) {
         AstNode balancedTree = TreeBalancer.balance(exp);
         System.out.println("Expression after balancing:");
         List<Token> resultTokens = new ArrayList<>();
@@ -117,6 +118,12 @@ public class Main {
         System.out.println("\nExpression tree");
         ParallelGraphTree.printTree(parallelTree);
 
-        return parallelTree;
+        System.out.println();
+
+        GraphBuilder graphBuilder = new GraphBuilder();
+        List<TaskNode> tasks = graphBuilder.buildGraph(parallelTree);
+        graphBuilder.printGraphInfo(tasks);
+
+        return tasks;
     }
 }
