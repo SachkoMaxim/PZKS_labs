@@ -149,8 +149,19 @@ public class AssociativeFormGenerator {
 
         Set<String> potentialCandidates = new HashSet<>();
         for (FlatTerm term : terms) {
-            for (AstNode n : term.numerators) potentialCandidates.add("*" + n.toInfixString().trim());
-            for (AstNode d : term.denominators) potentialCandidates.add("/" + d.toInfixString().trim());
+            for (AstNode n : term.numerators) {
+                String infix = n.toInfixString().trim();
+                if (!"1".equals(infix) && !"1.0".equals(infix) && !"1.00".equals(infix)) {
+                    potentialCandidates.add("*" + infix);
+                }
+            }
+
+            for (AstNode d : term.denominators) {
+                String infix = d.toInfixString().trim();
+                if (!"1".equals(infix) && !"1.0".equals(infix) && !"1.00".equals(infix)) {
+                    potentialCandidates.add("/" + infix);
+                }
+            }
         }
 
         for (int r = 2; r <= terms.size(); r++) {
