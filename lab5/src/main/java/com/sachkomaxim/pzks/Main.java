@@ -14,9 +14,8 @@ public class Main {
 
     public static void main(String[] args) {
         Map<Integer, String> errors = new TreeMap<>();
-        Scanner sc = new Scanner(System.in);
 
-        try (sc) {
+        try (Scanner sc = new Scanner(System.in)) {
             String text = CWriter.getInputText(sc);
 
             ExpressionAnalyzer analyzer = new ExpressionAnalyzer(text, errors);
@@ -35,68 +34,89 @@ public class Main {
                 ExpressionOptimizer optimizer = new ExpressionOptimizer();
                 AstNode optimizedTree = optimizer.optimize(tokens);
 
-                System.out.println("Expression after optimization:");
-                System.out.println(optimizedTree.toInfixString());
-                System.out.println();
+                List<FormStep> expressions = optimizeByMethod(sc, optimizedTree, optimizer);
+                solveExpression(expressions, sc);
+            }
+        } catch (Exception ex) {
+            System.err.println(ex.getMessage());
+        }
+    }
+
+    private static List<FormStep> optimizeByMethod(
+            Scanner sc, AstNode optimizedTree, ExpressionOptimizer optimizer
+    ) {
+        String command = CWriter.getCommand(
+                sc,
+                "Write optimization command (0 - none, a - associative, d - distributive): "
+        );
+
+        switch (command) {
+            case "0":
+                List<FormStep> zeroForm = List.of(new FormStep(optimizedTree, "Optimized form"));
+                CWriter.printFormSteps("Optimized form:", zeroForm, optimizer);
                 System.out.println("List of optimizations:");
                 for (String log : optimizer.getLogs()) {
                     System.out.println(log);
                 }
-                System.out.println();
-
+                return zeroForm;
+            case "a":
                 List<FormStep> aForms = AssociativeFormGenerator.generate(optimizedTree, 500);
-
-                System.out.println("Associative forms:");
-                int i = 0;
-
-                System.out.println("\n" + "=".repeat(50));
-                for (FormStep step : aForms) {
-                    List<Token> stepTokens = new ArrayList<>();
-                    step.tree().toTokens(stepTokens);
-
-                    AstNode optTree = optimizer.optimize(stepTokens);
-
-                    System.out.println(i + ") " + step.label());
-                    System.out.println(optTree.toInfixString());
-                    i++;
-                    if (i < aForms.size()) System.out.println();
-                }
-                System.out.println("=".repeat(50));
-
+                CWriter.printFormSteps("Associative forms:", aForms, optimizer);
+                return aForms;
+            case "d":
                 List<FormStep> dForms = DistributiveFormGenerator.generate(optimizedTree, 100000);
-
-                System.out.println("Distributive forms:");
-                i = 0;
-
-                System.out.println("\n" + "=".repeat(50));
-                for (FormStep step : dForms) {
-                    List<Token> stepTokens = new ArrayList<>();
-                    step.tree().toTokens(stepTokens);
-
-                    AstNode optTree = optimizer.optimize(stepTokens);
-
-                    System.out.println(i + ") " + step.label());
-                    System.out.println(optTree.toInfixString());
-                    i++;
-                    if (i < dForms.size()) System.out.println();
-                }
-                System.out.println("=".repeat(50));
-
-                AstNode balancedTree = TreeBalancer.balance(optimizedTree);
-                System.out.println("Expression after balancing:");
-                List<Token> resultTokens = new ArrayList<>();
-                balancedTree.toTokens(resultTokens);
-
-                CWriter.printExpressionByTokens(resultTokens);
-
-                List<Token> postfixTokens = PostfixConverter.convertToPostfix(resultTokens);
-                TreeNode parallelTree = ParallelGraphTree.buildTree(postfixTokens);
-
-                System.out.println("\nExpression tree");
-                ParallelGraphTree.printTree(parallelTree);
-            }
-        } catch (Exception ex) {
-            throw new RuntimeException("Error:" + ex.getMessage());
+                CWriter.printFormSteps("Distributive forms:", dForms, optimizer);
+                return dForms;
+            default:
+                throw new IllegalArgumentException("Error: Invalid command \"" + command + "\"");
         }
+    }
+
+    private static void solveExpression(List<FormStep> forms, Scanner sc) {
+        if (forms.isEmpty()) {
+            throw new IllegalArgumentException("Error: No forms found");
+        }
+
+        if (forms.size() == 1) {
+            AstNode exp = forms.getFirst().tree();
+            TreeNode expression = makeTree(exp);
+        } else {
+            String commandStr = CWriter.getCommand(
+                    sc,
+                    "Write form number (from 0 to " + (forms.size() - 1) + "): "
+            );
+            int command;
+            try {
+                command = Integer.parseInt(commandStr);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException(
+                        "Error: Command must be a number, but got \"" + commandStr + "\""
+                );
+            }
+
+            if (command < 0 ||  command >= forms.size()) {
+                throw new IllegalArgumentException("Error: Invalid form number \"" + command + "\"");
+            } else {
+                AstNode exp = forms.get(command).tree();
+                TreeNode expression = makeTree(exp);
+            }
+        }
+    }
+
+    private static TreeNode makeTree(AstNode exp) {
+        AstNode balancedTree = TreeBalancer.balance(exp);
+        System.out.println("Expression after balancing:");
+        List<Token> resultTokens = new ArrayList<>();
+        balancedTree.toTokens(resultTokens);
+
+        CWriter.printExpressionByTokens(resultTokens);
+
+        List<Token> postfixTokens = PostfixConverter.convertToPostfix(resultTokens);
+        TreeNode parallelTree = ParallelGraphTree.buildTree(postfixTokens);
+
+        System.out.println("\nExpression tree");
+        ParallelGraphTree.printTree(parallelTree);
+
+        return parallelTree;
     }
 }

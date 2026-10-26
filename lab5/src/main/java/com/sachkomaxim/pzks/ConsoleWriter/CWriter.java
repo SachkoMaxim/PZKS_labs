@@ -1,11 +1,11 @@
 package com.sachkomaxim.pzks.ConsoleWriter;
 
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
+import com.sachkomaxim.pzks.FormsGenerator.FormStep;
+import com.sachkomaxim.pzks.TreeConstructor.ExpressionOptimizer;
+import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Scanner;
-import java.util.StringJoiner;
+import java.util.*;
 
 public class CWriter {
     static String Green = "\u001b[32m";
@@ -14,6 +14,11 @@ public class CWriter {
 
     public static String getInputText(Scanner scanner) {
         System.out.print("Expression: ");
+        return scanner.nextLine();
+    }
+
+    public static String getCommand(Scanner scanner, String line) {
+        System.out.print(line);
         return scanner.nextLine();
     }
 
@@ -47,6 +52,28 @@ public class CWriter {
             System.out.print(token.toTreeString());
         }
         System.out.println();
+    }
+
+    public static void printFormSteps(
+            String title, List<FormStep> forms, ExpressionOptimizer optimizer
+    ) {
+        System.out.println(title);
+        System.out.println("\n" + "=".repeat(50));
+
+        int i = 0;
+        for (FormStep step : forms) {
+            List<Token> stepTokens = new ArrayList<>();
+            step.tree().toTokens(stepTokens);
+
+            AstNode optTree = optimizer.optimize(stepTokens);
+
+            System.out.println(i + ") " + step.label());
+            System.out.println(optTree.toInfixString());
+            i++;
+
+            if (i < forms.size()) System.out.println();
+        }
+        System.out.println("=".repeat(50));
     }
 
     public static void printErrors(String input, Map<Integer, String> errors) {
