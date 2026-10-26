@@ -3,6 +3,7 @@ package com.sachkomaxim.pzks;
 import com.sachkomaxim.pzks.ConsoleWriter.CWriter;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
+import com.sachkomaxim.pzks.FormsGenerator.*;
 import com.sachkomaxim.pzks.TreeConstructor.*;
 import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
 import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
@@ -42,6 +43,44 @@ public class Main {
                     System.out.println(log);
                 }
                 System.out.println();
+
+                List<FormStep> aForms = AssociativeFormGenerator.generate(optimizedTree, 500);
+
+                System.out.println("Associative forms:");
+                int i = 0;
+
+                System.out.println("\n" + "=".repeat(50));
+                for (FormStep step : aForms) {
+                    List<Token> stepTokens = new ArrayList<>();
+                    step.tree().toTokens(stepTokens);
+
+                    AstNode optTree = optimizer.optimize(stepTokens);
+
+                    System.out.println(i + ") " + step.label());
+                    System.out.println(optTree.toInfixString());
+                    i++;
+                    if (i < aForms.size()) System.out.println();
+                }
+                System.out.println("=".repeat(50));
+
+                List<FormStep> dForms = DistributiveFormGenerator.generate(optimizedTree, 100000);
+
+                System.out.println("Distributive forms:");
+                i = 0;
+
+                System.out.println("\n" + "=".repeat(50));
+                for (FormStep step : dForms) {
+                    List<Token> stepTokens = new ArrayList<>();
+                    step.tree().toTokens(stepTokens);
+
+                    AstNode optTree = optimizer.optimize(stepTokens);
+
+                    System.out.println(i + ") " + step.label());
+                    System.out.println(optTree.toInfixString());
+                    i++;
+                    if (i < dForms.size()) System.out.println();
+                }
+                System.out.println("=".repeat(50));
 
                 AstNode balancedTree = TreeBalancer.balance(optimizedTree);
                 System.out.println("Expression after balancing:");
