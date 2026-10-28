@@ -4,6 +4,7 @@ import com.sachkomaxim.pzks.TreeConstructor.Node.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 
 public class TreeBalancer {
 
@@ -131,8 +132,8 @@ public class TreeBalancer {
             }
         }
 
-        // Split strictly in half for maximum tree width (Maximum balancing)
-        int mid = start + (end - start) / 2;
+        int mid = findBalancedMid(start, end, i -> getTreeWeight(terms.get(i).node()));
+
         AstNode leftChild = buildBalancedPoly(terms, start, mid, pos);
 
         // Look at the sign of the first element in the right part of the subtree
@@ -174,10 +175,48 @@ public class TreeBalancer {
 
     private static AstNode buildBalancedTree(List<AstNode> leaves, int start, int end, String op, int pos) {
         if (start == end) return leaves.get(start);
-        // Find the middle of the list for a perfect split in half
-        int mid = start + (end - start) / 2;
+
+        int mid = findBalancedMid(start, end, i -> getTreeWeight(leaves.get(i)));
+
         AstNode leftChild = buildBalancedTree(leaves, start, mid, op, pos);
         AstNode rightChild = buildBalancedTree(leaves, mid + 1, end, op, pos);
         return new OpNode(op, pos, leftChild, rightChild);
+    }
+
+    private static int findBalancedMid(int start, int end, IntUnaryOperator weightProvider) {
+        // Calculation of the total weight of the entire current section
+        int totalWeight = 0;
+        for (int i = start; i <= end; i++) {
+            totalWeight += weightProvider.applyAsInt(i);
+        }
+
+        int mid = start;
+        int currentLeftWeight = 0;
+        int bestDifference = Integer.MAX_VALUE;
+
+        // Finding the index 'mid' that divides the weight as evenly as possible
+        for (int i = start; i < end; i++) {
+            currentLeftWeight += weightProvider.applyAsInt(i);
+            int currentRightWeight = totalWeight - currentLeftWeight;
+            int difference = Math.abs(currentLeftWeight - currentRightWeight);
+
+            if (difference < bestDifference) {
+                bestDifference = difference;
+                mid = i;
+            }
+        }
+        return mid;
+    }
+
+    private static int getTreeWeight(AstNode node) {
+        if (node == null) return 0;
+        if (node instanceof ValueNode) return 1;
+        if (node instanceof OpNode op) {
+            return 1 + getTreeWeight(op.left()) + getTreeWeight(op.right());
+        }
+        if (node instanceof FuncNode func) {
+            return 1 + getTreeWeight(func.left()) + getTreeWeight(func.right());
+        }
+        return 1;
     }
 }
