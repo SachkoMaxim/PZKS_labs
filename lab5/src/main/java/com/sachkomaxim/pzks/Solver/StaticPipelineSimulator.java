@@ -211,6 +211,7 @@ public class StaticPipelineSimulator {
         int totalParallelTime = tick - 1;
         printTaskSchedule(tasksToProcess);
         printGanttChart(history);
+        GanttPanel.display(history, taskOp);
         printMetrics(
                 tasksToProcess,
                 totalParallelTime,
