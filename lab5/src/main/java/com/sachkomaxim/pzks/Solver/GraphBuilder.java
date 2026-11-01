@@ -1,5 +1,6 @@
 package com.sachkomaxim.pzks.Solver;
 
+import com.sachkomaxim.pzks.Solver.SnapshotState.TaskNode;
 import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
 
 import java.util.ArrayList;
@@ -17,9 +18,8 @@ public class GraphBuilder {
         // Recursive tree traversal
         traverse(root);
 
-        // Sort tasks first by level and then by operation name
-        allTasks.sort(Comparator.comparingInt((TaskNode t) -> t.level)
-                .thenComparing(t -> t.op));
+        // Sort tasks by level
+        allTasks.sort(Comparator.comparingInt((TaskNode t) -> t.level));
 
         return allTasks;
     }
@@ -65,6 +65,7 @@ public class GraphBuilder {
     }
 
     public void printGraphInfo(List<TaskNode> tasks) {
+        if (tasks == null || tasks.isEmpty()) return;
         System.out.println("\n" + "-".repeat(10) + " Task Graph " + "-".repeat(10));
         for (TaskNode task : tasks) {
             System.out.printf("Level %d | Operation %s | Task %s: %s\n",

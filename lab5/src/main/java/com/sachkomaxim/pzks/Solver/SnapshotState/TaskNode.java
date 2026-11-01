@@ -1,4 +1,4 @@
-package com.sachkomaxim.pzks.Solver;
+package com.sachkomaxim.pzks.Solver.SnapshotState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,9 +12,13 @@ public class TaskNode {
     public int level = 0;
 
     public int readStart = -1;    // reading start time
-    public int writeEnd = -1;     // result recording end time
+    public int writeEnd = -1;     // physical memory write time
 
     public String expressionText;
+
+    public OpState state = OpState.PENDING;
+    // How many more ticks should "linger" at the current stage
+    public int remainingTicks = 0;
 
     public TaskNode(String id, String op) {
         this.id = id;
@@ -25,5 +29,14 @@ public class TaskNode {
             case "/" -> 4;
             default -> 1;
         };
+    }
+
+    public void initTicksForStage() {
+        this.remainingTicks = this.executionTime;
+    }
+
+    // Look-ahead check: will complete itself EXACTLY on the current tick?
+    public boolean willFinishRightNow() {
+        return this.remainingTicks == 1;
     }
 }

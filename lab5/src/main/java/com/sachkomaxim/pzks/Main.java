@@ -5,6 +5,7 @@ import com.sachkomaxim.pzks.ExpressionAnalyzer.ExpressionAnalyzer;
 import com.sachkomaxim.pzks.ExpressionAnalyzer.Token;
 import com.sachkomaxim.pzks.FormsGenerator.*;
 import com.sachkomaxim.pzks.Solver.*;
+import com.sachkomaxim.pzks.Solver.SnapshotState.TaskNode;
 import com.sachkomaxim.pzks.TreeConstructor.*;
 import com.sachkomaxim.pzks.TreeConstructor.Node.AstNode;
 import com.sachkomaxim.pzks.TreeConstructor.Parallel.TreeNode;
@@ -81,6 +82,8 @@ public class Main {
         if (forms.size() == 1) {
             AstNode exp = forms.getFirst().tree();
             List<TaskNode> tasks = makeTasks(exp);
+
+            StaticPipelineSimulator.simulate(tasks);
         } else {
             String commandStr = CWriter.getCommand(
                     sc,
@@ -100,6 +103,8 @@ public class Main {
             } else {
                 AstNode exp = forms.get(command).tree();
                 List<TaskNode> tasks = makeTasks(exp);
+
+                StaticPipelineSimulator.simulate(tasks);
             }
         }
     }
