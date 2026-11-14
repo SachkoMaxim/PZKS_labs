@@ -116,7 +116,7 @@ public class Main {
         }
 
         AstNode balancedTree = TreeBalancer.balance(exp);
-        System.out.println("Expression after balancing:");
+        System.out.println("\nExpression after balancing:");
         List<Token> resultTokens = new ArrayList<>();
         balancedTree.toTokens(resultTokens);
 
