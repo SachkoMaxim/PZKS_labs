@@ -55,20 +55,32 @@ public class CWriter {
     }
 
     public static void printFormSteps(
-            String title, List<FormStep> forms, ExpressionOptimizer optimizer
+            String title, List<FormStep> forms, ExpressionOptimizer optimizer, List<List<String>> allExprLogs
     ) {
         System.out.println(title);
         System.out.println("\n" + "=".repeat(50));
+
+        List<String> baseLogs = new ArrayList<>(optimizer.getLogs());
 
         int i = 0;
         for (FormStep step : forms) {
             List<Token> stepTokens = new ArrayList<>();
             step.tree().toTokens(stepTokens);
 
-            AstNode optTree = optimizer.optimize(stepTokens);
+            List<String> variantLogs = new ArrayList<>(baseLogs);
+
+            step = new FormStep(
+                    optimizer.optimize(stepTokens),
+                    step.label(),
+                    step.level()
+            );
+            forms.set(i, step);
+
+            variantLogs.addAll(optimizer.getLogs());
+            allExprLogs.add(variantLogs);
 
             System.out.println(i + ") " + step.label());
-            System.out.println(optTree.toInfixString());
+            System.out.println(step.tree().toInfixString());
             i++;
 
             if (i < forms.size()) System.out.println();

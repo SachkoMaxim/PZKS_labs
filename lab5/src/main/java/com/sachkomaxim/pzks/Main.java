@@ -36,8 +36,10 @@ public class Main {
                 ExpressionOptimizer optimizer = new ExpressionOptimizer();
                 AstNode optimizedTree = optimizer.optimize(tokens);
 
-                List<FormStep> expressions = optimizeByMethod(sc, optimizedTree, optimizer);
-                solveExpression(expressions, sc);
+                List<List<String>> allExprLogs = new ArrayList<>();
+
+                List<FormStep> expressions = optimizeByMethod(sc, optimizedTree, optimizer, allExprLogs);
+                solveExpression(expressions, sc, allExprLogs);
             }
         } catch (Exception ex) {
             System.err.println(ex.getMessage());
@@ -45,7 +47,7 @@ public class Main {
     }
 
     private static List<FormStep> optimizeByMethod(
-            Scanner sc, AstNode optimizedTree, ExpressionOptimizer optimizer
+            Scanner sc, AstNode optimizedTree, ExpressionOptimizer optimizer, List<List<String>> allExprLogs
     ) {
         String command = CWriter.getCommand(
                 sc,
@@ -54,34 +56,32 @@ public class Main {
 
         switch (command) {
             case "0":
-                List<FormStep> zeroForm = List.of(new FormStep(optimizedTree, "Optimized form"));
-                CWriter.printFormSteps("Optimized form:", zeroForm, optimizer);
-                System.out.println("List of optimizations:");
-                for (String log : optimizer.getLogs()) {
-                    System.out.println(log);
-                }
+                List<FormStep> zeroForm = new ArrayList<>(
+                        List.of(new FormStep(optimizedTree, "Optimized form"))
+                );
+                CWriter.printFormSteps("Optimized form:", zeroForm, optimizer, allExprLogs);
                 return zeroForm;
             case "a":
                 List<FormStep> aForms = AssociativeFormGenerator.generate(optimizedTree, 500);
-                CWriter.printFormSteps("Associative forms:", aForms, optimizer);
+                CWriter.printFormSteps("Associative forms:", aForms, optimizer, allExprLogs);
                 return aForms;
             case "d":
                 List<FormStep> dForms = DistributiveFormGenerator.generate(optimizedTree, 100000);
-                CWriter.printFormSteps("Distributive forms:", dForms, optimizer);
+                CWriter.printFormSteps("Distributive forms:", dForms, optimizer, allExprLogs);
                 return dForms;
             default:
                 throw new IllegalArgumentException("Error: Invalid command \"" + command + "\"");
         }
     }
 
-    private static void solveExpression(List<FormStep> forms, Scanner sc) {
+    private static void solveExpression(List<FormStep> forms, Scanner sc, List<List<String>> allExprLogs) {
         if (forms.isEmpty()) {
             throw new IllegalArgumentException("Error: No forms found");
         }
 
         if (forms.size() == 1) {
             AstNode exp = forms.getFirst().tree();
-            List<TaskNode> tasks = makeTasks(exp);
+            List<TaskNode> tasks = makeTasks(exp, allExprLogs.getFirst());
 
             StaticPipelineSimulator.simulate(tasks);
         } else {
@@ -102,14 +102,19 @@ public class Main {
                 throw new IllegalArgumentException("Error: Invalid form number \"" + command + "\"");
             } else {
                 AstNode exp = forms.get(command).tree();
-                List<TaskNode> tasks = makeTasks(exp);
+                List<TaskNode> tasks = makeTasks(exp, allExprLogs.get(command));
 
                 StaticPipelineSimulator.simulate(tasks);
             }
         }
     }
 
-    private static List<TaskNode> makeTasks(AstNode exp) {
+    private static List<TaskNode> makeTasks(AstNode exp, List<String> logs) {
+        System.out.println("List of optimizations:");
+        for (String log : logs) {
+            System.out.println(log);
+        }
+
         AstNode balancedTree = TreeBalancer.balance(exp);
         System.out.println("Expression after balancing:");
         List<Token> resultTokens = new ArrayList<>();
