@@ -32,6 +32,7 @@ public class Main {
             } else {
                 System.out.println("Expression analysis complete with no errors");
                 System.out.println();
+                CWriter.printTokens(tokens);
 
                 ExpressionOptimizer optimizer = new ExpressionOptimizer();
                 AstNode optimizedTree = optimizer.optimize(tokens);
